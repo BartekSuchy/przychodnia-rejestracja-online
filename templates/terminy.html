@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block tytul %}Wolne terminy{% endblock %}
+{% block tresc %}
+<h1>Umów wizytę</h1>
+<form class="karta szukaj" method="get">
+  <label>Lekarz
+    <select name="lekarz_id" required>
+      <option value="">— wybierz lekarza —</option>
+      {% for l in lekarze %}
+        <option value="{{ l.id }}" {% if lekarz and l.id == lekarz.id %}selected{% endif %}>
+          {{ l.pelne_imie }} – {{ l.specjalizacja.nazwa }}
+        </option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Od <input type="date" name="od" value="{{ od.isoformat() }}"></label>
+  <label>Do <input type="date" name="do" value="{{ do.isoformat() }}"></label>
+  <button class="przycisk" type="submit">Szukaj</button>
+</form>
+
+{% if lekarz %}
+  <h2>{{ lekarz.pelne_imie }} <span class="szary">· {{ lekarz.specjalizacja.nazwa }}</span></h2>
+  {% if dni %}
+    {% for dzien, terminy in dni %}
+      <div class="dzien">
+        <h3>{{ dzien | dzien }}</h3>
+        <div class="sloty">
+          {% for t in terminy %}
+            <a class="slot" href="{{ url_for('rezerwuj', termin_id=t.id) }}">{{ t.poczatek.strftime('%H:%M') }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="karta pusto">
+      <p>Brak wolnych terminów w wybranym zakresie.</p>
+      {% if najblizszy %}
+        <p class="najblizszy">Najbliższy wolny termin:
+          <strong>{{ najblizszy.poczatek.date() | dzien }}, {{ najblizszy.poczatek.strftime('%H:%M') }}</strong></p>
+        <div class="rzad lewo">
+          <a class="przycisk" href="{{ url_for('rezerwuj', termin_id=najblizszy.id) }}">Zarezerwuj ten termin</a>
+          <a class="przycisk drugi" href="{{ url_for('szukaj_terminu', lekarz_id=lekarz.id, od=najblizszy.poczatek.date().isoformat()) }}">Pokaż terminy od tego dnia</a>
+        </div>
+      {% else %}
+        <p>Ten lekarz nie ma na razie żadnych wolnych terminów w grafiku.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

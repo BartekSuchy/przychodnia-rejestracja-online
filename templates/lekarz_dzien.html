@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block tytul %}Mój dzień{% endblock %}
+{% block tresc %}
+<h1>Wizyty – {{ dzien | dzien }}</h1>
+<div class="rzad nawigacja-dni">
+  <a class="przycisk drugi maly" href="{{ url_for('lekarz_dzien', data=(dzien - timedelta(days=1)).isoformat()) }}">← Poprzedni</a>
+  <form method="get"><input type="date" name="data" value="{{ dzien.isoformat() }}" onchange="this.form.submit()"></form>
+  <a class="przycisk drugi maly" href="{{ url_for('lekarz_dzien', data=(dzien + timedelta(days=1)).isoformat()) }}">Następny →</a>
+</div>
+{% if wizyty %}
+  <table class="tabela">
+    <thead><tr><th>Godzina</th><th>Pacjent</th><th>PESEL</th><th>Telefon</th></tr></thead>
+    <tbody>
+    {% for w in wizyty %}
+      <tr>
+        <td><strong>{{ w.termin.poczatek.strftime('%H:%M') }}</strong></td>
+        <td>{{ w.pacjent.pelne_imie }}</td>
+        <td>{{ w.pacjent.pesel }}</td>
+        <td>{{ w.pacjent.telefon or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="karta pusto">W tym dniu nie ma umówionych wizyt.</p>
+{% endif %}
+{% endblock %}

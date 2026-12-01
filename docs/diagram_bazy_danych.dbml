@@ -1,0 +1,50 @@
+// Przychodnia – rejestracja online: diagram bazy danych
+// Wklej całość na https://dbdiagram.io
+
+Table specjalizacja {
+  id integer [pk, increment]
+  nazwa text [not null, unique]
+}
+
+Table uzytkownik {
+  id integer [pk, increment]
+  imie text [not null]
+  nazwisko text [not null]
+  email text [not null, unique]
+  haslo_hash text [not null, note: 'hash scrypt, nigdy jawne hasło']
+  telefon text
+  typ text [not null, note: 'pacjent / lekarz / rejestratorka']
+  pesel text [unique, note: 'tylko pacjent']
+  numer_pwz text [note: 'tylko lekarz']
+  specjalizacja_id integer [ref: > specjalizacja.id, note: 'tylko lekarz']
+}
+
+Table godziny_przyjec {
+  id integer [pk, increment]
+  lekarz_id integer [not null, ref: > uzytkownik.id]
+  data date [not null]
+  godzina_od time [not null]
+  godzina_do time [not null]
+  dlugosc_wizyty_min integer [not null, default: 15]
+}
+
+Table termin {
+  id integer [pk, increment]
+  godziny_przyjec_id integer [not null, ref: > godziny_przyjec.id]
+  poczatek datetime [not null]
+  koniec datetime [not null]
+  zablokowany boolean [not null, default: false]
+}
+
+Table wizyta {
+  id integer [pk, increment]
+  pacjent_id integer [not null, ref: > uzytkownik.id]
+  termin_id integer [not null, ref: > termin.id]
+  rejestratorka_id integer [ref: > uzytkownik.id]
+  status text [not null, default: 'ZAPLANOWANA', note: 'ZAPLANOWANA / ODWOLANA / ODBYTA']
+  data_utworzenia datetime [not null]
+  data_odwolania datetime
+  przypomnienie_wyslane boolean [not null, default: false]
+
+  Note: 'Jeden termin może mieć najwyżej jedną wizytę ZAPLANOWANA (unikalny indeks na termin_id z warunkiem WHERE status = ZAPLANOWANA).'
+}

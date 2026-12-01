@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block tytul %}Logowanie{% endblock %}
+{% block tresc %}
+<section class="karta waska">
+  <h1>Logowanie</h1>
+  <form method="post">
+    <label>E-mail <input type="email" name="email" required autofocus></label>
+    <label>Hasło <input type="password" name="haslo" required></label>
+    <button class="przycisk" type="submit">Zaloguj</button>
+  </form>
+  <p class="pod">Nie masz konta? <a href="{{ url_for('rejestracja') }}">Załóż konto</a></p>
+</section>
+{% endblock %}

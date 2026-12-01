@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block tytul %}Masz już wizytę{% endblock %}
+{% block tresc %}
+<section class="karta waska">
+  <div class="komunikat blad">Masz już zaplanowaną wizytę u tego lekarza.</div>
+  <h1>Twoja istniejąca wizyta</h1>
+  <dl class="podsumowanie">
+    <dt>Lekarz</dt><dd>{{ wizyta.termin.lekarz.pelne_imie }}</dd>
+    <dt>Data</dt><dd>{{ wizyta.termin.poczatek.date() | dzien }}</dd>
+    <dt>Godzina</dt><dd>{{ wizyta.termin.poczatek.strftime('%H:%M') }}</dd>
+  </dl>
+  {% if mozna_odwolac %}
+    <p>Aby umówić inny termin, najpierw odwołaj tę wizytę.</p>
+    <div class="rzad">
+      <a class="przycisk drugi" href="{{ url_for('szukaj_terminu', lekarz_id=wizyta.termin.lekarz.id) }}">Wróć do terminów</a>
+      <a class="przycisk" href="{{ url_for('odwolaj', wizyta_id=wizyta.id) }}">Odwołaj tę wizytę</a>
+    </div>
+  {% else %}
+    <p>Do tej wizyty zostało mniej niż 24 h, więc można ją odwołać tylko telefonicznie: <strong>{{ telefon_rejestracji }}</strong>.</p>
+    <div class="rzad">
+      <a class="przycisk drugi" href="{{ url_for('moje_wizyty') }}">Moje wizyty</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

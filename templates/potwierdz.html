@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block tytul %}Potwierdź rezerwację{% endblock %}
+{% block tresc %}
+<section class="karta waska">
+  <h1>Potwierdź rezerwację</h1>
+  <dl class="podsumowanie">
+    <dt>Lekarz</dt><dd>{{ termin.lekarz.pelne_imie }}</dd>
+    <dt>Specjalizacja</dt><dd>{{ termin.lekarz.specjalizacja.nazwa }}</dd>
+    <dt>Data</dt><dd>{{ termin.poczatek.date() | dzien }}</dd>
+    <dt>Godzina</dt><dd>{{ termin.poczatek.strftime('%H:%M') }}–{{ termin.koniec.strftime('%H:%M') }}</dd>
+  </dl>
+  <form method="post" class="rzad">
+    <a class="przycisk drugi" href="{{ url_for('szukaj_terminu', lekarz_id=termin.lekarz.id) }}">Wróć</a>
+    <button class="przycisk" type="submit">Rezerwuję</button>
+  </form>
+</section>
+{% endblock %}

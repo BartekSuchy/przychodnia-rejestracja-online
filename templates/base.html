@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block tytul %}Przychodnia{% endblock %} – rejestracja online</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="pasek">
+  <div class="pasek-srodek">
+    <a class="logo" href="{{ url_for('start') }}"><span class="krzyz">+</span> Przychodnia</a>
+    <nav>
+      {% if current_user.is_authenticated %}
+        {% if current_user.typ == 'pacjent' %}
+          <a href="{{ url_for('szukaj_terminu') }}">Umów wizytę</a>
+          <a href="{{ url_for('moje_wizyty') }}">Moje wizyty</a>
+        {% elif current_user.typ == 'lekarz' %}
+          <a href="{{ url_for('lekarz_dzien') }}">Mój dzień</a>
+        {% else %}
+          <a href="{{ url_for('szukaj_terminu') }}">Terminy</a>
+        {% endif %}
+        <span class="kto">{{ current_user.pelne_imie }}</span>
+        <a href="{{ url_for('wyloguj') }}">Wyloguj</a>
+      {% else %}
+        <a href="{{ url_for('szukaj_terminu') }}">Wolne terminy</a>
+        <a href="{{ url_for('logowanie') }}">Zaloguj</a>
+        <a class="przycisk maly" href="{{ url_for('rejestracja') }}">Załóż konto</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+<main>
+  {% with komunikaty = get_flashed_messages(with_categories=true) %}
+    {% for kat, tekst in komunikaty %}
+      <div class="komunikat {{ kat }}">{{ tekst }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block tresc %}{% endblock %}
+</main>
+</body>
+</html>

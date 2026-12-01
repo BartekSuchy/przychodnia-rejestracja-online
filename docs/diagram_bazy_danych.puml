@@ -1,0 +1,72 @@
+@startuml
+' Diagram bazy danych (ERD) - Przychodnia, rejestracja online
+hide circle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+
+entity "specjalizacja" as specjalizacja {
+  * id : INTEGER <<PK>>
+  --
+  * nazwa : TEXT <<UNIQUE>>
+}
+
+entity "uzytkownik" as uzytkownik {
+  * id : INTEGER <<PK>>
+  --
+  * imie : TEXT
+  * nazwisko : TEXT
+  * email : TEXT <<UNIQUE>>
+  * haslo_hash : TEXT
+  telefon : TEXT
+  * typ : TEXT  -- pacjent / lekarz / rejestratorka
+  pesel : TEXT <<UNIQUE>>  -- tylko pacjent
+  numer_pwz : TEXT  -- tylko lekarz
+  specjalizacja_id : INTEGER <<FK>>  -- tylko lekarz
+}
+
+entity "godziny_przyjec" as godziny_przyjec {
+  * id : INTEGER <<PK>>
+  --
+  * lekarz_id : INTEGER <<FK>>
+  * data : DATE
+  * godzina_od : TIME
+  * godzina_do : TIME
+  * dlugosc_wizyty_min : INTEGER
+}
+
+entity "termin" as termin {
+  * id : INTEGER <<PK>>
+  --
+  * godziny_przyjec_id : INTEGER <<FK>>
+  * poczatek : DATETIME
+  * koniec : DATETIME
+  * zablokowany : BOOLEAN
+}
+
+entity "wizyta" as wizyta {
+  * id : INTEGER <<PK>>
+  --
+  * pacjent_id : INTEGER <<FK>>
+  * termin_id : INTEGER <<FK>>
+  rejestratorka_id : INTEGER <<FK>>
+  * status : TEXT
+  * data_utworzenia : DATETIME
+  data_odwolania : DATETIME
+  * przypomnienie_wyslane : BOOLEAN
+}
+
+specjalizacja ||--o{ uzytkownik : "lekarz ma"
+uzytkownik ||--o{ godziny_przyjec : "lekarz przyjmuje w"
+godziny_przyjec ||--|{ termin : "dzieli się na"
+termin ||--o{ wizyta : "dotyczy"
+uzytkownik ||--o{ wizyta : "pacjent umawia"
+uzytkownik |o--o{ wizyta : "rejestratorka zapisała"
+
+note bottom of wizyta
+  UNIQUE INDEX na termin_id
+  WHERE status = 'ZAPLANOWANA'
+  (jeden termin = najwyżej jedna
+  zaplanowana wizyta)
+end note
+@enduml

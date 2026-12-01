@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block tytul %}Załóż konto{% endblock %}
+{% block tresc %}
+<section class="karta waska">
+  <h1>Załóż konto pacjenta</h1>
+  <form method="post">
+    <div class="dwie">
+      <label>Imię <input name="imie" value="{{ dane.imie }}" required></label>
+      <label>Nazwisko <input name="nazwisko" value="{{ dane.nazwisko }}" required></label>
+    </div>
+    <label>PESEL <input name="pesel" value="{{ dane.pesel }}" inputmode="numeric" maxlength="11" required></label>
+    <label>E-mail <input type="email" name="email" value="{{ dane.email }}" required></label>
+    <label>Telefon <input name="telefon" value="{{ dane.telefon }}"></label>
+    <label>Hasło (min. 8 znaków) <input type="password" name="haslo" minlength="8" required></label>
+    <button class="przycisk" type="submit">Załóż konto</button>
+  </form>
+</section>
+{% endblock %}

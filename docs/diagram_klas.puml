@@ -1,0 +1,68 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+hide empty methods
+
+abstract class Uzytkownik {
+  id: Integer
+  imie: String
+  nazwisko: String
+  email: String
+  telefon: String
+}
+class Pacjent {
+  pesel: String
+}
+class Lekarz {
+  numerPWZ: String
+}
+class Rejestratorka
+class Specjalizacja {
+  id: Integer
+  nazwa: String
+}
+class GodzinyPrzyjec {
+  id: Integer
+  data: Date
+  godzinaOd: Time
+  godzinaDo: Time
+  dlugoscWizytyMin: Integer
+}
+class Termin {
+  id: Integer
+  poczatek: DateTime
+  koniec: DateTime
+  zablokowany: Boolean
+}
+class Wizyta {
+  id: Integer
+  status: StatusWizyty
+  dataUtworzenia: DateTime
+  dataOdwolania: DateTime [0..1]
+  przypomnienieWyslane: Boolean
+}
+enum StatusWizyty {
+  ZAPLANOWANA
+  ODWOLANA
+  ODBYTA
+}
+
+Pacjent -up-|> Uzytkownik
+Lekarz -up-|> Uzytkownik
+Rejestratorka -up-|> Uzytkownik
+
+Specjalizacja "1" -- "0..*" Lekarz : ma
+Lekarz "1" -- "0..*" GodzinyPrzyjec : przyjmuje w
+GodzinyPrzyjec "1" -- "1..*" Termin : dzieli się na
+Termin "1" -left- "0..*" Wizyta : dotyczy
+Pacjent "1" -- "0..*" Wizyta : umawia
+Rejestratorka "0..1" -- "0..*" Wizyta : zapisała
+
+note bottom of Wizyta
+  Reguła R1: jeden termin ma najwyżej
+  jedną wizytę ZAPLANOWANA.
+  Reguła R2: pacjent ma najwyżej jedną
+  wizytę ZAPLANOWANA u danego lekarza.
+end note
+@enduml

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block tytul %}Moje wizyty{% endblock %}
+{% block tresc %}
+<h1>Moje wizyty</h1>
+
+<h2>Nadchodzące</h2>
+{% if nadchodzace %}
+  <table class="tabela">
+    <thead><tr><th>Data</th><th>Godzina</th><th>Lekarz</th><th></th></tr></thead>
+    <tbody>
+    {% for w in nadchodzace %}
+      <tr>
+        <td>{{ w.termin.poczatek.date() | dzien }}</td>
+        <td>{{ w.termin.poczatek.strftime('%H:%M') }}</td>
+        <td>{{ w.termin.lekarz.pelne_imie }}<br><span class="szary">{{ w.termin.lekarz.specjalizacja.nazwa }}</span></td>
+        <td class="prawo">
+          {% if mozna_odwolac(w) %}
+            <a class="przycisk drugi maly" href="{{ url_for('odwolaj', wizyta_id=w.id) }}">Odwołaj</a>
+          {% else %}
+            <span class="szary">odwołanie tylko telefonicznie: {{ telefon_rejestracji }}</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="karta pusto">Nie masz zaplanowanych wizyt. <a href="{{ url_for('szukaj_terminu') }}">Umów wizytę</a></p>
+{% endif %}
+
+<h2>Historia</h2>
+{% if przeszle %}
+  <table class="tabela">
+    <thead><tr><th>Data</th><th>Godzina</th><th>Lekarz</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for w in przeszle %}
+      <tr>
+        <td>{{ w.termin.poczatek.date() | dzien }}</td>
+        <td>{{ w.termin.poczatek.strftime('%H:%M') }}</td>
+        <td>{{ w.termin.lekarz.pelne_imie }}</td>
+        <td><span class="status {{ w.status.value | lower }}">{{ w.status | status_pl }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="szary">Brak wcześniejszych wizyt.</p>
+{% endif %}
+{% endblock %}

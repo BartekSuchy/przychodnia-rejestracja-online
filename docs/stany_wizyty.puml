@@ -1,0 +1,25 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+hide empty description
+
+state "ZAPLANOWANA" as Z
+state "ODWOŁANA" as O
+state "ODBYTA" as B
+
+[*] --> Z : zarezerwuj_wizyte()\n(UC03, UC07)
+Z --> O : odwolaj_wizyte()\n[pacjent: ≥ 24 h przed terminem;\nrejestratorka: zawsze]
+Z --> B : oznacz_odbyte()\n[koniec terminu minął]
+O --> [*]
+B --> [*]
+
+note right of Z
+  Blokuje termin (reguła R1)
+  i liczy się do limitu jednej
+  wizyty u lekarza (R2).
+end note
+note bottom of O
+  Termin wraca do puli wolnych.
+  Wizyta zostaje w historii.
+end note
+@enduml

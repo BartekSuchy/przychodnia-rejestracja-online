@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block tytul %}Błąd {{ kod }}{% endblock %}
+{% block tresc %}
+<section class="karta waska">
+  <h1>Błąd {{ kod }}</h1>
+  <p>{{ opis }}</p>
+  <a class="przycisk" href="{{ url_for('start') }}">Strona główna</a>
+</section>
+{% endblock %}

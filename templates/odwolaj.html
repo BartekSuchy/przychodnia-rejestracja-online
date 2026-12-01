@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block tytul %}Odwołaj wizytę{% endblock %}
+{% block tresc %}
+<section class="karta waska">
+  <h1>Na pewno odwołać wizytę?</h1>
+  <dl class="podsumowanie">
+    <dt>Lekarz</dt><dd>{{ wizyta.termin.lekarz.pelne_imie }}</dd>
+    <dt>Specjalizacja</dt><dd>{{ wizyta.termin.lekarz.specjalizacja.nazwa }}</dd>
+    <dt>Data</dt><dd>{{ wizyta.termin.poczatek.date() | dzien }}</dd>
+    <dt>Godzina</dt><dd>{{ wizyta.termin.poczatek.strftime('%H:%M') }}</dd>
+  </dl>
+  <p class="szary">Po odwołaniu termin wróci do puli wolnych terminów.</p>
+  <form method="post" class="rzad">
+    <a class="przycisk drugi" href="{{ url_for('moje_wizyty') }}">Anuluj</a>
+    <button class="przycisk niebezpieczny" type="submit">Tak, odwołaj</button>
+  </form>
+</section>
+{% endblock %}

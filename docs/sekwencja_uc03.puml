@@ -1,0 +1,29 @@
+@startuml
+title UC03 – Zarezerwuj wizytę
+skinparam shadowing false
+skinparam defaultFontName DejaVu Sans
+
+actor Pacjent
+participant System
+database BazaDanych
+
+Pacjent -> System : UmówWizytę(lekarz)
+System -> BazaDanych : PobierzWolneTerminy(lekarz)
+BazaDanych --> System : ListaTerminów
+System --> Pacjent : WyświetlenieTerminów
+
+Pacjent -> System : WybranyTermin
+System -> BazaDanych : SprawdźCzyTerminWolny()
+BazaDanych --> System : StatusTerminu
+
+loop termin jest zajęty
+  System --> Pacjent : TerminZajęty
+  Pacjent -> System : NowyTermin
+  System -> BazaDanych : SprawdźCzyTerminWolny()
+  BazaDanych --> System : StatusTerminu
+end
+
+System -> BazaDanych : ZapiszWizytę()
+BazaDanych --> System : Zapisano
+System --> Pacjent : PotwierdzenieWizyty
+@enduml
