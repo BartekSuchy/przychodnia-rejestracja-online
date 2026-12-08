@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block tytul %}{{ pacjent.pelne_imie }}{% endblock %}
+{% block tresc %}
+<p class="pod"><a href="{{ url_for('rej_pacjenci') }}">← Pacjenci</a></p>
+<h1>{{ pacjent.pelne_imie }}</h1>
+<dl class="podsumowanie karta">
+  <dt>PESEL</dt><dd>{{ pacjent.pesel }}</dd>
+  <dt>Telefon</dt><dd>{{ pacjent.telefon or '—' }}</dd>
+  <dt>E-mail</dt><dd>{{ pacjent.email or '—' }}</dd>
+</dl>
+
+<h2>Nowa wizyta</h2>
+<form class="karta szukaj" method="get" action="{{ url_for('szukaj_terminu') }}">
+  <input type="hidden" name="pacjent_id" value="{{ pacjent.id }}">
+  <label>Lekarz
+    <select name="lekarz_id" required>
+      <option value="">— wybierz lekarza —</option>
+      {% for l in lekarze %}<option value="{{ l.id }}">{{ l.pelne_imie }} – {{ l.specjalizacja.nazwa }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="przycisk" type="submit">Pokaż terminy</button>
+</form>
+
+<h2>Nadchodzące wizyty</h2>
+{% if nadchodzace %}
+  <table class="tabela">
+    <thead><tr><th>Data</th><th>Godzina</th><th>Lekarz</th><th></th></tr></thead>
+    <tbody>
+    {% for w in nadchodzace %}
+      <tr>
+        <td>{{ w.termin.poczatek.date() | dzien }}</td>
+        <td>{{ w.termin.poczatek.strftime('%H:%M') }}</td>
+        <td>{{ w.termin.lekarz.pelne_imie }}<br><span class="szary">{{ w.termin.lekarz.specjalizacja.nazwa }}</span></td>
+        <td class="prawo"><a class="przycisk drugi maly" href="{{ url_for('odwolaj', wizyta_id=w.id) }}">Odwołaj</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="karta pusto">Pacjent nie ma zaplanowanych wizyt.</p>
+{% endif %}
+
+<h2>Historia</h2>
+{% if przeszle %}
+  <table class="tabela">
+    <thead><tr><th>Data</th><th>Godzina</th><th>Lekarz</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for w in przeszle %}
+      <tr>
+        <td>{{ w.termin.poczatek.date() | dzien }}</td>
+        <td>{{ w.termin.poczatek.strftime('%H:%M') }}</td>
+        <td>{{ w.termin.lekarz.pelne_imie }}</td>
+        <td><span class="status {{ w.status.value | lower }}">{{ w.status | status_pl }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="szary">Brak wcześniejszych wizyt.</p>
+{% endif %}
+{% endblock %}

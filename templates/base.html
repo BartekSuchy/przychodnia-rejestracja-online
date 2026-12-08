@@ -18,7 +18,9 @@
         {% elif current_user.typ == 'lekarz' %}
           <a href="{{ url_for('lekarz_dzien') }}">Mój dzień</a>
         {% else %}
-          <a href="{{ url_for('szukaj_terminu') }}">Terminy</a>
+          <a href="{{ url_for('rej_pacjenci') }}">Pacjenci</a>
+          <a href="{{ url_for('rej_grafik') }}">Grafik</a>
+          <a href="{{ url_for('rej_poczta') }}">Poczta</a>
         {% endif %}
         <span class="kto">{{ current_user.pelne_imie }}</span>
         <a href="{{ url_for('wyloguj') }}">Wyloguj</a>

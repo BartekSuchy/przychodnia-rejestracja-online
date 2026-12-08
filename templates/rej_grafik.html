@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block tytul %}Grafik{% endblock %}
+{% block tresc %}
+<h1>Grafik lekarzy</h1>
+<form class="karta szukaj" method="get">
+  <label>Lekarz
+    <select name="lekarz_id" required>
+      <option value="">— wybierz lekarza —</option>
+      {% for l in lekarze %}
+        <option value="{{ l.id }}" {% if lekarz and l.id == lekarz.id %}selected{% endif %}>{{ l.pelne_imie }} – {{ l.specjalizacja.nazwa }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Tydzień od <input type="date" name="od" value="{{ od.isoformat() }}"></label>
+  <span></span>
+  <button class="przycisk" type="submit">Pokaż</button>
+</form>
+
+{% if lekarz %}
+<div class="rzad nawigacja-dni">
+  <a class="przycisk drugi maly" href="{{ url_for('rej_grafik', lekarz_id=lekarz.id, od=(od - timedelta(days=7)).isoformat()) }}">← Poprzedni tydzień</a>
+  <strong>{{ od.strftime('%d.%m') }} – {{ do.strftime('%d.%m.%Y') }}</strong>
+  <a class="przycisk drugi maly" href="{{ url_for('rej_grafik', lekarz_id=lekarz.id, od=(od + timedelta(days=7)).isoformat()) }}">Następny tydzień →</a>
+</div>
+
+<div class="dwie-kolumny">
+  <form class="karta" method="post" action="{{ url_for('rej_dodaj_godziny', lekarz_id=lekarz.id) }}">
+    <h2>Dodaj godziny przyjęć</h2>
+    <label>Dzień <input type="date" name="data" value="{{ od.isoformat() }}" required></label>
+    <div class="dwie">
+      <label>Od <input type="time" name="od" value="08:00" required></label>
+      <label>Do <input type="time" name="do" value="12:00" required></label>
+    </div>
+    <label>Długość wizyty (min) <input type="number" name="dlugosc" value="20" min="5" max="120" required></label>
+    <button class="przycisk" type="submit">Dodaj</button>
+  </form>
+  <form class="karta" method="post" action="{{ url_for('rej_zablokuj', lekarz_id=lekarz.id) }}">
+    <h2>Zablokuj terminy (urlop, szkolenie)</h2>
+    <div class="dwie">
+      <label>Od dnia <input type="date" name="data_od" value="{{ od.isoformat() }}" required></label>
+      <label>Do dnia <input type="date" name="data_do" value="{{ od.isoformat() }}"></label>
+    </div>
+    <div class="dwie">
+      <label>Od godziny <input type="time" name="od"></label>
+      <label>Do godziny <input type="time" name="do"></label>
+    </div>
+    <p class="szary male">Puste godziny = cały dzień.</p>
+    <button class="przycisk niebezpieczny" type="submit">Zablokuj</button>
+  </form>
+</div>
+
+<h2>{{ lekarz.pelne_imie }} <span class="szary">· {{ lekarz.specjalizacja.nazwa }}</span></h2>
+<p class="legenda"><span class="slot">wolny</span> <span class="slot zajety">zarezerwowany</span> <span class="slot zablokowany">zablokowany</span></p>
+{% if dni %}
+  {% for dzien, bloki in dni %}
+    <div class="dzien">
+      <h3>{{ dzien | dzien }}</h3>
+      {% for blok in bloki %}
+        <div class="blok">
+          <div class="blok-naglowek">
+            <span class="szary">{{ blok.godzina_od.strftime('%H:%M') }}–{{ blok.godzina_do.strftime('%H:%M') }}, wizyty po {{ blok.dlugosc_wizyty_min }} min</span>
+            <form method="post" action="{{ url_for('rej_usun_godziny', blok_id=blok.id) }}"><button class="link-przycisk" type="submit">usuń godziny</button></form>
+          </div>
+          <div class="sloty">
+          {% for t in blok.terminy | sort(attribute='poczatek') %}
+            {% set wiz = t.wizyty | selectattr('status', 'equalto', zaplanowana) | first %}
+            {% if wiz %}
+              <a class="slot zajety" href="{{ url_for('rej_pacjent', pacjent_id=wiz.pacjent_id) }}" title="{{ wiz.pacjent.pelne_imie }}">{{ t.poczatek.strftime('%H:%M') }} {{ wiz.pacjent.nazwisko }}</a>
+            {% elif t.zablokowany %}
+              <form method="post" action="{{ url_for('rej_odblokuj', termin_id=t.id) }}" class="inline"><button class="slot zablokowany" title="Kliknij, aby odblokować" type="submit">{{ t.poczatek.strftime('%H:%M') }}</button></form>
+            {% else %}
+              <span class="slot">{{ t.poczatek.strftime('%H:%M') }}</span>
+            {% endif %}
+          {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+{% else %}
+  <p class="karta pusto">W tym tygodniu lekarz nie ma godzin przyjęć. Dodaj je formularzem powyżej.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

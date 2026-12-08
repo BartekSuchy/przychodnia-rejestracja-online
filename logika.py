@@ -1,13 +1,15 @@
-"""Logika przypadków użycia: wolne terminy (UC02), rezerwacja (UC03),
-odwołanie (UC04), walidacja PESEL (FR-01), wyznaczanie terminów z grafiku."""
-from datetime import datetime, timedelta
+"""Logika przypadków użycia: wolne terminy (UC02), rezerwacja (UC03, UC07),
+odwołanie (UC04), grafik lekarza (UC06), pacjenci w rejestracji (UC07),
+walidacja PESEL i hasła (FR-01)."""
+from datetime import datetime, time, timedelta
 
 from sqlalchemy.exc import IntegrityError
 
+import poczta
 from czas import teraz as czas_teraz
 
-from models import (db, GodzinyPrzyjec, Pacjent, Rejestratorka, StatusWizyty,
-                    Termin, Wizyta)
+from models import (db, GodzinyPrzyjec, Lekarz, Pacjent, Rejestratorka,
+                    StatusWizyty, Termin, Uzytkownik, Wizyta)
 
 
 class BladOperacji(Exception):
@@ -71,6 +73,13 @@ def wolne_terminy(lekarz_id, od, do, teraz=None):
                     Termin.id.not_in(zajete))
             .order_by(Termin.poczatek)
             .all())
+
+
+def wolne_terminy_specjalizacji(specjalizacja_id, od, do, teraz=None):
+    """UC02.1: wolne terminy wszystkich lekarzy danej specjalizacji, posortowane po czasie."""
+    lekarze = Lekarz.query.filter_by(specjalizacja_id=specjalizacja_id).all()
+    terminy = [t for l in lekarze for t in wolne_terminy(l.id, od, do, teraz)]
+    return sorted(terminy, key=lambda t: (t.poczatek, t.lekarz.nazwisko))
 
 
 def najblizszy_wolny_termin(lekarz_id, po_dniu, teraz=None):
@@ -159,6 +168,9 @@ def zarezerwuj_wizyte(pacjent_id, termin_id, rejestratorka_id=None, teraz=None):
         # uq_termin_jedna_zaplanowana w bazie przepuścił tylko pierwsze
         db.session.rollback()
         raise BladOperacji("TERMIN_ZAJETY", "Ten termin został już zarezerwowany. Wybierz inny.")
+
+    # UC03 krok 6 / UC07 krok 8: e-mail z potwierdzeniem (niewysłany czeka w kolejce, E3)
+    poczta.potwierdzenie_rezerwacji(wizyta)
     return wizyta
 
 
@@ -189,3 +201,128 @@ def odwolaj_wizyte(wizyta_id, uzytkownik, teraz=None):
     wizyta.data_odwolania = teraz
     db.session.commit()
     return wizyta
+
+
+# ---------- UC06: Zarządzaj grafikiem lekarza ----------
+
+def dodaj_godziny_przyjec(lekarz_id, data, godzina_od, godzina_do, dlugosc_wizyty_min):
+    """UC06.0: zapisuje blok godzin przyjęć i dzieli go na terminy."""
+    lekarz = db.session.get(Lekarz, lekarz_id)
+    if lekarz is None:
+        raise BladOperacji("BRAK_LEKARZA", "Nie ma takiego lekarza.")
+    if godzina_od >= godzina_do:
+        raise BladOperacji("ZLE_GODZINY", "Godzina końcowa musi być późniejsza niż początkowa.")
+    if not dlugosc_wizyty_min or dlugosc_wizyty_min <= 0:
+        raise BladOperacji("ZLA_DLUGOSC", "Długość wizyty musi być większa od zera.")
+    dl_bloku = (datetime.combine(data, godzina_do) - datetime.combine(data, godzina_od))
+    if dl_bloku < timedelta(minutes=dlugosc_wizyty_min):
+        raise BladOperacji("ZA_KROTKI_BLOK", "W podanych godzinach nie mieści się ani jedna wizyta.")
+
+    # R6 / UC06.0.E1: godziny przyjęć jednego lekarza nie mogą na siebie nachodzić
+    kolizja = (GodzinyPrzyjec.query
+               .filter(GodzinyPrzyjec.lekarz_id == lekarz_id,
+                       GodzinyPrzyjec.data == data,
+                       GodzinyPrzyjec.godzina_od < godzina_do,
+                       GodzinyPrzyjec.godzina_do > godzina_od)
+               .first())
+    if kolizja:
+        raise BladOperacji("NAKLADAJA_SIE",
+                           f"Godziny nakładają się na istniejące przyjęcia "
+                           f"{kolizja.godzina_od:%H:%M}–{kolizja.godzina_do:%H:%M}.")
+
+    blok = GodzinyPrzyjec(lekarz_id=lekarz_id, data=data, godzina_od=godzina_od,
+                          godzina_do=godzina_do, dlugosc_wizyty_min=dlugosc_wizyty_min)
+    wyznacz_terminy(blok)
+    db.session.add(blok)
+    db.session.commit()
+    return blok
+
+
+def _zaplanowane_w(terminy):
+    ids = [t.id for t in terminy]
+    if not ids:
+        return []
+    return (Wizyta.query.filter(Wizyta.termin_id.in_(ids),
+                                Wizyta.status == StatusWizyty.ZAPLANOWANA).all())
+
+
+def usun_godziny_przyjec(blok_id):
+    """Usuwa blok godzin przyjęć razem z terminami – tylko gdy nie ma w nim wizyt."""
+    blok = db.session.get(GodzinyPrzyjec, blok_id)
+    if blok is None:
+        raise BladOperacji("BRAK_BLOKU", "Nie ma takich godzin przyjęć.")
+    if any(t.wizyty for t in blok.terminy):
+        raise BladOperacji("SA_WIZYTY", "W tych godzinach są (lub były) wizyty – "
+                           "zamiast usuwać, zablokuj wolne terminy.")
+    db.session.delete(blok)
+    db.session.commit()
+
+
+def zablokuj_terminy(lekarz_id, data_od, data_do, godzina_od=None, godzina_do=None):
+    """UC06.1: blokuje terminy lekarza w zakresie dat (i opcjonalnie godzin), np. na urlop."""
+    godzina_od = godzina_od or time(0, 0)
+    godzina_do = godzina_do or time(23, 59)
+    if data_do < data_od or godzina_do <= godzina_od:
+        raise BladOperacji("ZLY_ZAKRES", "Niepoprawny zakres dat lub godzin.")
+    terminy = (Termin.query.join(GodzinyPrzyjec)
+               .filter(GodzinyPrzyjec.lekarz_id == lekarz_id,
+                       GodzinyPrzyjec.data >= data_od,
+                       GodzinyPrzyjec.data <= data_do)
+               .all())
+    terminy = [t for t in terminy
+               if t.poczatek.time() < godzina_do and t.koniec.time() > godzina_od]
+    if not terminy:
+        raise BladOperacji("BRAK_TERMINOW", "W tym zakresie lekarz nie ma terminów.")
+
+    # R7 / UC06.1.E1: nie można zablokować terminu z zaplanowaną wizytą
+    wizyty = _zaplanowane_w(terminy)
+    if wizyty:
+        blad = BladOperacji("SA_WIZYTY", "W tym zakresie są zarezerwowane wizyty. "
+                            "Najpierw je odwołaj (UC04.2), potem zablokuj terminy.")
+        blad.wizyty = wizyty
+        raise blad
+    for t in terminy:
+        t.zablokowany = True
+    db.session.commit()
+    return len(terminy)
+
+
+def odblokuj_termin(termin_id):
+    termin = db.session.get(Termin, termin_id)
+    if termin is None:
+        raise BladOperacji("BRAK_TERMINU", "Nie ma takiego terminu.")
+    termin.zablokowany = False
+    db.session.commit()
+    return termin
+
+
+# ---------- UC07: pacjenci w rejestracji ----------
+
+def szukaj_pacjentow(fraza):
+    """UC07.0 krok 2 / UC04.2 krok 1: wyszukiwanie po PESEL lub nazwisku."""
+    fraza = (fraza or "").strip()
+    if len(fraza) < 2:
+        return []
+    if fraza.isdigit():
+        return Pacjent.query.filter(Pacjent.pesel.startswith(fraza)).order_by(Pacjent.nazwisko).all()
+    return (Pacjent.query.filter(Pacjent.nazwisko.ilike(f"{fraza}%"))
+            .order_by(Pacjent.nazwisko, Pacjent.imie).all())
+
+
+def zaloz_konto_w_rejestracji(imie, nazwisko, pesel, telefon=None, email=None):
+    """UC07.1: konto bez hasła; pacjent ustawi je sam z linku w e-mailu."""
+    imie, nazwisko, pesel = (imie or "").strip(), (nazwisko or "").strip(), (pesel or "").strip()
+    email = (email or "").strip().lower() or None
+    if not imie or not nazwisko:
+        raise BladOperacji("BRAK_DANYCH", "Podaj imię i nazwisko pacjenta.")
+    if not pesel_poprawny(pesel):
+        raise BladOperacji("ZLY_PESEL", "Niepoprawny numer PESEL.")
+    if Pacjent.query.filter_by(pesel=pesel).first():
+        raise BladOperacji("PESEL_ZAJETY", "Pacjent z tym numerem PESEL już istnieje.")
+    if email and Uzytkownik.query.filter_by(email=email).first():
+        raise BladOperacji("EMAIL_ZAJETY", "Konto z tym adresem e-mail już istnieje.")
+    p = Pacjent(imie=imie, nazwisko=nazwisko, pesel=pesel,
+                telefon=(telefon or "").strip() or None, email=email)
+    db.session.add(p)
+    db.session.commit()
+    return p

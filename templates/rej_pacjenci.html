@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block tytul %}Pacjenci{% endblock %}
+{% block tresc %}
+<h1>Pacjenci</h1>
+<form class="karta szukaj-pacjenta" method="get">
+  <label>PESEL lub nazwisko
+    <input name="q" value="{{ fraza }}" placeholder="np. 90010112349 albo Kowalski" autofocus>
+  </label>
+  <button class="przycisk" type="submit">Szukaj</button>
+</form>
+
+{% if wyniki %}
+  <table class="tabela">
+    <thead><tr><th>Pacjent</th><th>PESEL</th><th>Telefon</th><th>E-mail</th></tr></thead>
+    <tbody>
+    {% for p in wyniki %}
+      <tr>
+        <td><a href="{{ url_for('rej_pacjent', pacjent_id=p.id) }}"><strong>{{ p.pelne_imie }}</strong></a></td>
+        <td>{{ p.pesel }}</td><td>{{ p.telefon or '—' }}</td><td>{{ p.email or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% elif wyniki == [] %}
+  <p class="karta pusto">Nie znaleziono pacjenta „{{ fraza }}”. Możesz założyć mu konto poniżej.</p>
+{% endif %}
+
+{% if pokaz_formularz %}
+<section class="karta waska nowy-pacjent">
+  <h2>Nowy pacjent</h2>
+  <p class="szary">Konto bez hasła. Jeśli podasz e-mail, pacjent dostanie link do ustawienia hasła.</p>
+  <form method="post">
+    <div class="dwie">
+      <label>Imię <input name="imie" value="{{ dane.imie }}" required></label>
+      <label>Nazwisko <input name="nazwisko" value="{{ dane.nazwisko }}" required></label>
+    </div>
+    <label>PESEL <input name="pesel" value="{{ dane.pesel or (fraza if fraza.isdigit() else '') }}" maxlength="11" required></label>
+    <label>Telefon <input name="telefon" value="{{ dane.telefon }}"></label>
+    <label>E-mail (opcjonalnie) <input type="email" name="email" value="{{ dane.email }}"></label>
+    <button class="przycisk" type="submit">Załóż konto</button>
+  </form>
+</section>
+{% elif wyniki is none %}
+  <p class="pod"><a href="#" onclick="document.querySelector('.ukryty-formularz').hidden=false; this.parentNode.hidden=true; return false;">+ Nowy pacjent bez wyszukiwania</a></p>
+  <section class="karta waska ukryty-formularz" hidden>
+    <h2>Nowy pacjent</h2>
+    <form method="post">
+      <div class="dwie">
+        <label>Imię <input name="imie" required></label>
+        <label>Nazwisko <input name="nazwisko" required></label>
+      </div>
+      <label>PESEL <input name="pesel" maxlength="11" required></label>
+      <label>Telefon <input name="telefon"></label>
+      <label>E-mail (opcjonalnie) <input type="email" name="email"></label>
+      <button class="przycisk" type="submit">Załóż konto</button>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}

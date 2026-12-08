@@ -16,8 +16,8 @@ entity "uzytkownik" as uzytkownik {
   --
   * imie : TEXT
   * nazwisko : TEXT
-  * email : TEXT <<UNIQUE>>
-  * haslo_hash : TEXT
+  email : TEXT <<UNIQUE>>
+  haslo_hash : TEXT
   telefon : TEXT
   * typ : TEXT  -- pacjent / lekarz / rejestratorka
   pesel : TEXT <<UNIQUE>>  -- tylko pacjent
@@ -54,6 +54,17 @@ entity "wizyta" as wizyta {
   * data_utworzenia : DATETIME
   data_odwolania : DATETIME
   * przypomnienie_wyslane : BOOLEAN
+}
+
+entity "wiadomosc_email" as wiadomosc_email {
+  * id : INTEGER <<PK>>
+  --
+  * adresat : TEXT
+  * temat : TEXT
+  * tresc : TEXT
+  * utworzono : DATETIME
+  wyslano : DATETIME  -- pusty = w kolejce
+  * proby : INTEGER
 }
 
 specjalizacja ||--o{ uzytkownik : "lekarz ma"

@@ -4,6 +4,7 @@
 <section class="karta waska">
   <h1>Błąd {{ kod }}</h1>
   <p>{{ opis }}</p>
+  {% if ponow %}<a class="przycisk drugi" href="{{ request.full_path }}">Spróbuj ponownie</a>{% endif %}
   <a class="przycisk" href="{{ url_for('start') }}">Strona główna</a>
 </section>
 {% endblock %}

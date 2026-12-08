@@ -23,7 +23,7 @@ class Uzytkownik(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     imie = db.Column(db.String(50), nullable=False)
     nazwisko = db.Column(db.String(50), nullable=False)
-    email = db.Column(db.String(120), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True)   # brak e-maila: pacjent zapisany w rejestracji (UC07.1)
     telefon = db.Column(db.String(20))
     haslo_hash = db.Column(db.String(255))  # NFR-02: tylko hash, nigdy jawne hasło
     typ = db.Column(db.String(20), nullable=False)
@@ -113,3 +113,15 @@ class Wizyta(db.Model):
         db.Index("uq_termin_jedna_zaplanowana", "termin_id", unique=True,
                  sqlite_where=db.text("status = 'ZAPLANOWANA'")),
     )
+
+
+class WiadomoscEmail(db.Model):
+    """Kolejka wiadomości e-mail (FR-13). Wiadomość niewysłana czeka na ponowienie (UC03.0.E3)."""
+    __tablename__ = "wiadomosc_email"
+    id = db.Column(db.Integer, primary_key=True)
+    adresat = db.Column(db.String(120), nullable=False)
+    temat = db.Column(db.String(200), nullable=False)
+    tresc = db.Column(db.Text, nullable=False)
+    utworzono = db.Column(db.DateTime, nullable=False, default=teraz)
+    wyslano = db.Column(db.DateTime)               # None = czeka w kolejce
+    proby = db.Column(db.Integer, nullable=False, default=0)

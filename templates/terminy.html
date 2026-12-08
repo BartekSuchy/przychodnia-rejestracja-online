@@ -1,15 +1,33 @@
 {% extends "base.html" %}
 {% block tytul %}Wolne terminy{% endblock %}
 {% block tresc %}
+{% macro link_rez(tid) -%}
+{%- if dla_pacjenta -%}{{ url_for('rej_rezerwuj', pacjent_id=dla_pacjenta.id, termin_id=tid) }}
+{%- else -%}{{ url_for('rezerwuj', termin_id=tid) }}{%- endif -%}
+{%- endmacro %}
+{% if dla_pacjenta %}
+<h1>Nowa wizyta: {{ dla_pacjenta.pelne_imie }}</h1>
+<p class="szary">PESEL {{ dla_pacjenta.pesel }} · <a href="{{ url_for('rej_pacjent', pacjent_id=dla_pacjenta.id) }}">wróć do karty pacjenta</a></p>
+{% else %}
 <h1>Umów wizytę</h1>
+{% endif %}
 <form class="karta szukaj" method="get">
+  {% if dla_pacjenta %}<input type="hidden" name="pacjent_id" value="{{ dla_pacjenta.id }}">{% endif %}
   <label>Lekarz
-    <select name="lekarz_id" required>
-      <option value="">— wybierz lekarza —</option>
+    <select name="lekarz_id">
+      <option value="">— dowolny lekarz —</option>
       {% for l in lekarze %}
         <option value="{{ l.id }}" {% if lekarz and l.id == lekarz.id %}selected{% endif %}>
           {{ l.pelne_imie }} – {{ l.specjalizacja.nazwa }}
         </option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>albo specjalizacja
+    <select name="specjalizacja_id">
+      <option value="">— wybierz —</option>
+      {% for s in specjalizacje %}
+        <option value="{{ s.id }}" {% if specjalizacja and s.id == specjalizacja.id %}selected{% endif %}>{{ s.nazwa }}</option>
       {% endfor %}
     </select>
   </label>
@@ -18,15 +36,28 @@
   <button class="przycisk" type="submit">Szukaj</button>
 </form>
 
-{% if lekarz %}
+{% if not current_user.is_authenticated %}
+  <div class="komunikat info">Aby umówić wizytę, <a href="{{ url_for('logowanie', next=request.full_path) }}">zaloguj się</a>.
+  Nie masz konta? <a href="{{ url_for('rejestracja') }}">Załóż konto</a>.</div>
+{% endif %}
+{% if lekarz or specjalizacja %}
+  {% if lekarz %}
   <h2>{{ lekarz.pelne_imie }} <span class="szary">· {{ lekarz.specjalizacja.nazwa }}</span></h2>
+  {% else %}
+  <h2>{{ specjalizacja.nazwa }} <span class="szary">· wszyscy lekarze</span></h2>
+  {% endif %}
   {% if dni %}
     {% for dzien, terminy in dni %}
       <div class="dzien">
         <h3>{{ dzien | dzien }}</h3>
         <div class="sloty">
           {% for t in terminy %}
-            <a class="slot" href="{{ url_for('rezerwuj', termin_id=t.id) }}">{{ t.poczatek.strftime('%H:%M') }}</a>
+            {% set etykieta = t.poczatek.strftime('%H:%M') ~ ((' · ' ~ t.lekarz.nazwisko) if specjalizacja else '') %}
+            {% if current_user.is_authenticated %}
+            <a class="slot" href="{{ link_rez(t.id) }}">{{ etykieta }}</a>
+            {% else %}
+            <span class="slot nieaktywny">{{ etykieta }}</span>
+            {% endif %}
           {% endfor %}
         </div>
       </div>
@@ -36,10 +67,10 @@
       <p>Brak wolnych terminów w wybranym zakresie.</p>
       {% if najblizszy %}
         <p class="najblizszy">Najbliższy wolny termin:
-          <strong>{{ najblizszy.poczatek.date() | dzien }}, {{ najblizszy.poczatek.strftime('%H:%M') }}</strong></p>
+          <strong>{{ najblizszy.poczatek.date() | dzien }}, {{ najblizszy.poczatek.strftime('%H:%M') }}</strong>{% if specjalizacja %} – {{ najblizszy.lekarz.pelne_imie }}{% endif %}</p>
         <div class="rzad lewo">
-          <a class="przycisk" href="{{ url_for('rezerwuj', termin_id=najblizszy.id) }}">Zarezerwuj ten termin</a>
-          <a class="przycisk drugi" href="{{ url_for('szukaj_terminu', lekarz_id=lekarz.id, od=najblizszy.poczatek.date().isoformat()) }}">Pokaż terminy od tego dnia</a>
+          {% if current_user.is_authenticated %}<a class="przycisk" href="{{ link_rez(najblizszy.id) }}">Zarezerwuj ten termin</a>{% endif %}
+          <a class="przycisk drugi" href="{{ url_for('szukaj_terminu', lekarz_id=lekarz.id if lekarz else None, specjalizacja_id=specjalizacja.id if specjalizacja else None, od=najblizszy.poczatek.date().isoformat(), pacjent_id=dla_pacjenta.id if dla_pacjenta else None) }}">Pokaż terminy od tego dnia</a>
         </div>
       {% else %}
         <p>Ten lekarz nie ma na razie żadnych wolnych terminów w grafiku.</p>

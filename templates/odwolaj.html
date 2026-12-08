@@ -4,6 +4,7 @@
 <section class="karta waska">
   <h1>Na pewno odwołać wizytę?</h1>
   <dl class="podsumowanie">
+    {% if current_user.typ == 'rejestratorka' %}<dt>Pacjent</dt><dd>{{ wizyta.pacjent.pelne_imie }}</dd>{% endif %}
     <dt>Lekarz</dt><dd>{{ wizyta.termin.lekarz.pelne_imie }}</dd>
     <dt>Specjalizacja</dt><dd>{{ wizyta.termin.lekarz.specjalizacja.nazwa }}</dd>
     <dt>Data</dt><dd>{{ wizyta.termin.poczatek.date() | dzien }}</dd>
@@ -11,7 +12,7 @@
   </dl>
   <p class="szary">Po odwołaniu termin wróci do puli wolnych terminów.</p>
   <form method="post" class="rzad">
-    <a class="przycisk drugi" href="{{ url_for('moje_wizyty') }}">Anuluj</a>
+    <a class="przycisk drugi" href="{{ powrot }}">Anuluj</a>
     <button class="przycisk niebezpieczny" type="submit">Tak, odwołaj</button>
   </form>
 </section>

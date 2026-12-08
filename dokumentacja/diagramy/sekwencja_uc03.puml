@@ -2,28 +2,69 @@
 title UC03 – Zarezerwuj wizytę
 skinparam shadowing false
 skinparam defaultFontName DejaVu Sans
+hide footbox
 
 actor Pacjent
 participant System
 database BazaDanych
+participant SerwerPocztowy
 
+opt pacjent niezalogowany (UC03.1)
+  System --> Pacjent : ProśbaOZalogowanie
+  Pacjent -> System : Zaloguj(email, hasło)
+  System -> BazaDanych : SprawdźKonto(email, hasło)
+  BazaDanych --> System : WynikLogowania
+  alt konto istnieje, dane poprawne
+    System --> Pacjent : Zalogowano (przejście do wyboru terminu)
+  else pacjent nie ma konta (PRE-01 niespełniony)
+    System --> Pacjent : BrakKonta + odnośnik do UC01 Załóż konto
+    note right of Pacjent : rezerwacja niemożliwa,\nkoniec przypadku użycia
+  end
+end
+
+== Krok 1: wybór terminu (UC02 <<include>>) ==
 Pacjent -> System : UmówWizytę(lekarz)
 System -> BazaDanych : PobierzWolneTerminy(lekarz)
 BazaDanych --> System : ListaTerminów
 System --> Pacjent : WyświetlenieTerminów
-
 Pacjent -> System : WybranyTermin
+
+== Krok 2–3: podsumowanie i potwierdzenie ==
+System --> Pacjent : Podsumowanie(lekarz, specjalizacja, data, godzina)
+Pacjent -> System : PotwierdźRezerwację
+
+== Krok 4: sprawdzenie ==
 System -> BazaDanych : SprawdźCzyTerminWolny()
 BazaDanych --> System : StatusTerminu
 
-loop termin jest zajęty
-  System --> Pacjent : TerminZajęty
-  Pacjent -> System : NowyTermin
+loop termin zajęty w międzyczasie (UC03.0.E1)
+  System --> Pacjent : TerminZajęty + odświeżona ListaTerminów
+  Pacjent -> System : NowyTermin + PotwierdźRezerwację
   System -> BazaDanych : SprawdźCzyTerminWolny()
   BazaDanych --> System : StatusTerminu
 end
 
-System -> BazaDanych : ZapiszWizytę()
-BazaDanych --> System : Zapisano
-System --> Pacjent : PotwierdzenieWizyty
+System -> BazaDanych : SprawdźWizytęULekarza(pacjent, lekarz)
+BazaDanych --> System : WynikSprawdzenia
+
+alt pacjent ma już wizytę u tego lekarza (UC03.0.E2)
+  System --> Pacjent : IstniejącaWizyta + propozycja odwołania (UC04)
+else termin wolny i brak innej wizyty
+  == Krok 5: zapis wizyty ==
+  System -> BazaDanych : ZapiszWizytę()
+  BazaDanych --> System : Zapisano
+
+  == Krok 6: e-mail z potwierdzeniem ==
+  System -> SerwerPocztowy : WyślijPotwierdzenie(email)
+  alt serwer pocztowy dostępny
+    SerwerPocztowy --> System : Wysłano
+    SerwerPocztowy ->> Pacjent : E-mail z potwierdzeniem wizyty
+  else serwer pocztowy niedostępny (UC03.0.E3)
+    SerwerPocztowy --> System : BłądWysyłki
+    System -> System : DodajE-mailDoKolejki()
+  end
+
+  == Krok 7: potwierdzenie ==
+  System --> Pacjent : PotwierdzenieRezerwacji
+end
 @enduml

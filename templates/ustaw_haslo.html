@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block tytul %}Ustaw hasło{% endblock %}
+{% block tresc %}
+<section class="karta waska">
+  <h1>Ustaw hasło</h1>
+  <p>Konto: <strong>{{ pacjent.pelne_imie }}</strong> ({{ pacjent.email }})</p>
+  <form method="post">
+    <label>Nowe hasło (min. 8 znaków) <input type="password" name="haslo" minlength="8" required autofocus></label>
+    <button class="przycisk" type="submit">Zapisz hasło</button>
+  </form>
+</section>
+{% endblock %}

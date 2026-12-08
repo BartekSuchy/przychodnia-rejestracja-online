@@ -10,8 +10,8 @@ Table uzytkownik {
   id integer [pk, increment]
   imie text [not null]
   nazwisko text [not null]
-  email text [not null, unique]
-  haslo_hash text [not null, note: 'hash scrypt, nigdy jawne hasło']
+  email text [unique, note: 'brak u pacjenta zapisanego w rejestracji (UC07.1)']
+  haslo_hash text [note: 'hash scrypt, nigdy jawne hasło; pusty, dopóki pacjent z rejestracji nie ustawi hasła']
   telefon text
   typ text [not null, note: 'pacjent / lekarz / rejestratorka']
   pesel text [unique, note: 'tylko pacjent']
@@ -47,4 +47,16 @@ Table wizyta {
   przypomnienie_wyslane boolean [not null, default: false]
 
   Note: 'Jeden termin może mieć najwyżej jedną wizytę ZAPLANOWANA (unikalny indeks na termin_id z warunkiem WHERE status = ZAPLANOWANA).'
+}
+
+Table wiadomosc_email {
+  id integer [pk, increment]
+  adresat text [not null]
+  temat text [not null]
+  tresc text [not null]
+  utworzono datetime [not null]
+  wyslano datetime [note: 'pusty = wiadomość czeka w kolejce (UC03.0.E3)']
+  proby integer [not null, default: 0]
+
+  Note: 'Kolejka e-maili (FR-13): potwierdzenia, przypomnienia, linki do ustawienia hasła.'
 }

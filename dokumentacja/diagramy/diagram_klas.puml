@@ -8,7 +8,7 @@ abstract class Uzytkownik {
   id: Integer
   imie: String
   nazwisko: String
-  email: String
+  email: String [0..1]
   telefon: String
 }
 class Pacjent {

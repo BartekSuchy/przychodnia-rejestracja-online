@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block tytul %}Poczta{% endblock %}
+{% block tresc %}
+<h1>Wysłane e-maile</h1>
+<p class="szary">Potwierdzenia rezerwacji, przypomnienia 24 h przed wizytą i linki do ustawienia hasła. Ostatnie 50 wiadomości.</p>
+{% if wiadomosci %}
+  <table class="tabela">
+    <thead><tr><th>Utworzono</th><th>Do</th><th>Temat</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for w in wiadomosci %}
+      <tr>
+        <td>{{ w.utworzono.strftime('%d.%m.%Y %H:%M') }}</td>
+        <td>{{ w.adresat }}</td>
+        <td><details><summary>{{ w.temat }}</summary><pre class="tresc-maila">{{ w.tresc }}</pre></details></td>
+        <td>{% if w.wyslano %}<span class="status zaplanowana">wysłano</span>{% else %}<span class="status odwolana">w kolejce ({{ w.proby }} prób)</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="karta pusto">Brak wiadomości.</p>
+{% endif %}
+{% endblock %}

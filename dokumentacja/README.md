@@ -9,6 +9,7 @@ Sprawozdania z kolejnych zajęć z inżynierii oprogramowania do projektu
 | [2_model_domeny_i_implementacja.pdf](2_model_domeny_i_implementacja.pdf) | 4–5 | Pojęcia domenowe, diagram klas, atrybuty i krotności, reguły R1–R8, zgodność z UC, fragment implementacji |
 | [3_diagram_sekwencji_i_opis_implementacji.pdf](3_diagram_sekwencji_i_opis_implementacji.pdf) | 6–7 | Diagram sekwencji UC03, architektura, organizacja kodu, decyzje implementacyjne, diagram stanów wizyty |
 | [4_testy_wymagan_funkcjonalnych.pdf](4_testy_wymagan_funkcjonalnych.pdf) | 8 | Testy FR-01, FR-05, FR-07: tabela testów, wyniki testów automatycznych, test manualny ze zrzutami |
+| 5_github_actions.pdf | 9 | Repozytorium na GitHubie, workflow GitHub Actions uruchamiający testy, wyjaśnienie konfiguracji, zrzuty z zakładki Actions |
 
 ## Diagramy (`diagramy/`)
 

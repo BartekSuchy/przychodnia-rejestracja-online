@@ -42,7 +42,7 @@ input:focus, select:focus { outline: 2px solid var(--akcent); outline-offset: 0;
 .przycisk.maly { padding: 6px 12px; font-size: .9rem; }
 nav .przycisk { color: #fff; }
 .pod { margin: 16px 0 0; font-size: .9rem; }
-.szukaj { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px; align-items: end; }
+.szukaj { display: grid; grid-template-columns: 1.5fr 1.1fr 1fr 1fr auto; gap: 12px; align-items: end; }
 .szukaj label { margin: 0; }
 .dzien { background: var(--karta); border: 1px solid var(--ramka); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
 .sloty { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -72,3 +72,24 @@ nav .przycisk { color: #fff; }
   .dwie { grid-template-columns: 1fr; }
   .tabela th:nth-child(3), .tabela td:nth-child(3) { display: none; }
 }
+.szukaj-pacjenta { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; margin-bottom: 16px; }
+.szukaj-pacjenta label { margin: 0; }
+.nowy-pacjent { margin-top: 20px; }
+.nowy-pacjent h2, .karta h2 { margin-top: 0; }
+.dwie-kolumny { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 8px; }
+.male { font-size: .85rem; margin: -4px 0 12px; }
+.blok { margin-bottom: 12px; }
+.blok-naglowek { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: .9rem; }
+.slot.zajety { background: #fdf1d8; color: #8a5a00; }
+.slot.zablokowany { background: #eceff1; color: #78868d; text-decoration: line-through; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+span.slot:hover { background: var(--akcent-jasny); color: var(--akcent); }
+form.inline { display: inline; }
+.link-przycisk { background: none; border: 0; color: var(--blad); cursor: pointer; font: inherit; font-size: .85rem; padding: 0; }
+.legenda { display: flex; gap: 8px; font-size: .85rem; }
+.legenda .slot { padding: 4px 10px; }
+.tresc-maila { white-space: pre-wrap; font: inherit; font-size: .85rem; margin: 8px 0 0; color: var(--szary); }
+summary { cursor: pointer; }
+.podsumowanie.karta { margin-bottom: 8px; }
+.komunikat.info { background: #eef4fb; color: #1d4f7a; }
+.slot.nieaktywny { opacity: .75; cursor: default; }
+.slot.nieaktywny:hover { background: var(--akcent-jasny); color: var(--akcent); }
