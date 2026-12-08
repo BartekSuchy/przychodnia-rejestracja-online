@@ -35,7 +35,7 @@ def pesel_poprawny(pesel):
 
 # ---------- FR-01: hasło ----------
 
-MIN_DLUGOSC_HASLA = 6
+MIN_DLUGOSC_HASLA = 8
 
 
 def haslo_poprawne(haslo):
